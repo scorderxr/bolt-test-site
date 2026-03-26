@@ -1,0 +1,58 @@
+import { type ReactNode } from 'react';
+import './KPICard.css';
+
+interface KPICardProps {
+  title: string;
+  value: string | number;
+  icon?: ReactNode;
+  trend?: 'up' | 'down' | 'neutral';
+  trendValue?: string;
+  variant?: 'default' | 'success' | 'warning' | 'danger';
+}
+
+const KPICard: React.FC<KPICardProps> = ({
+  title,
+  value,
+  icon,
+  trend,
+  trendValue,
+  variant = 'default'
+}) => {
+  const getTrendIcon = () => {
+    switch (trend) {
+      case 'up':
+        return '↑';
+      case 'down':
+        return '↓';
+      default:
+        return '→';
+    }
+  };
+
+  return (
+    <div className={`kpi-card kpi-card--${variant}`}>
+      {/* Corner decorations */}
+      <div className="kpi-card__corner kpi-card__corner--tl"></div>
+      <div className="kpi-card__corner kpi-card__corner--br"></div>
+      
+      <div className="kpi-card__header">
+        {icon && <div className="kpi-card__icon">{icon}</div>}
+        <span className="kpi-card__title">{title}</span>
+      </div>
+      
+      <div className="kpi-card__value">{value}</div>
+      
+      {trend && trendValue && (
+        <div className={`kpi-card__trend kpi-card__trend--${trend}`}>
+          <span className="kpi-card__trend-icon">{getTrendIcon()}</span>
+          <span className="kpi-card__trend-value">{trendValue}</span>
+        </div>
+      )}
+      
+      {/* Animated line */}
+      <div className="kpi-card__line"></div>
+    </div>
+  );
+};
+
+export default KPICard;

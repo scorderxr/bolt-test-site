@@ -1,0 +1,80 @@
+import { type ReactNode, useEffect } from 'react';
+import './Drawer.css';
+
+interface DrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  position?: 'left' | 'right';
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const Drawer: React.FC<DrawerProps> = ({
+  isOpen,
+  onClose,
+  title,
+  children,
+  position = 'right',
+  size = 'md'
+}) => {
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onClose]);
+
+  return (
+    <>
+      <div 
+        className={`drawer-overlay ${isOpen ? 'drawer-overlay--open' : ''}`}
+        onClick={onClose}
+      />
+      <div className={`drawer drawer--${position} drawer--${size} ${isOpen ? 'drawer--open' : ''}`}>
+        {/* Corner decorations */}
+        <div className="drawer__corner drawer__corner--tl"></div>
+        <div className="drawer__corner drawer__corner--tr"></div>
+        <div className="drawer__corner drawer__corner--bl"></div>
+        <div className="drawer__corner drawer__corner--br"></div>
+        
+        {/* Grid overlay */}
+        <div className="drawer__grid"></div>
+        
+        <div className="drawer__header">
+          {title && (
+            <h3 className="drawer__title">
+              <span className="drawer__title-icon">◆</span>
+              {title}
+            </h3>
+          )}
+          <button className="drawer__close" onClick={onClose} aria-label="Close drawer">
+            ×
+          </button>
+        </div>
+        
+        <div className="drawer__content">
+          {children}
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default Drawer;

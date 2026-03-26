@@ -1,0 +1,230 @@
+import { useEffect, useRef } from 'react';
+import './JetReveal.css';
+
+interface JetRevealProps {
+  imageSrc: string;
+  /** Spotlight radius in CSS pixels */
+  spotRadius?: number;
+  /** Outer glow radius multiplier */
+  glowRadius?: number;
+  /** How fast visibility fades when cursor leaves (0-1, higher = faster) */
+  fadeSpeed?: number;
+  /** Trail length — how many past positions to keep lit */
+  trailLength?: number;
+  /** Trail fade speed — how fast trail points dim */
+  trailFade?: number;
+  zIndex?: number;
+}
+
+const JetReveal: React.FC<JetRevealProps> = ({
+  imageSrc,
+  spotRadius = 120,
+  glowRadius = 2.2,
+  fadeSpeed = 0.06,
+  trailLength = 25,
+  trailFade = 0.035,
+  zIndex = 2,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const rafRef = useRef<number>(0);
+
+  // State refs
+  const mouseRef = useRef({ x: -9999, y: -9999 });
+  const isOverRef = useRef(false);
+  const globalAlphaRef = useRef(0); // 0=fully hidden, 1=fully visible
+
+  // Trail: array of {x, y, alpha}
+  const trailRef = useRef<Array<{ x: number; y: number; alpha: number }>>([]);
+  const lastPushRef = useRef({ x: -9999, y: -9999 });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Load jet image
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = imageSrc;
+    img.onload = () => {
+      imgRef.current = img;
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio, 2);
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Pointer events on the intro container (parent)
+    const onMove = (e: PointerEvent) => {
+      mouseRef.current.x = e.clientX;
+      mouseRef.current.y = e.clientY;
+      isOverRef.current = true;
+    };
+    const onEnter = () => {
+      isOverRef.current = true;
+    };
+    const onLeave = () => {
+      isOverRef.current = false;
+    };
+
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerenter', onEnter, { passive: true });
+    document.addEventListener('pointerleave', onLeave, { passive: true });
+
+    // ─── Main Render Loop ───
+    const loop = () => {
+      const image = imgRef.current;
+      const dpr = Math.min(window.devicePixelRatio, 2);
+      const W = canvas.width / dpr;
+      const H = canvas.height / dpr;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      if (!image) {
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
+
+      // ── Fade global alpha ──
+      if (isOverRef.current) {
+        globalAlphaRef.current = Math.min(1, globalAlphaRef.current + fadeSpeed);
+      } else {
+        globalAlphaRef.current = Math.max(0, globalAlphaRef.current - fadeSpeed);
+      }
+
+      // ── Update trail ──
+      const mx = mouseRef.current.x;
+      const my = mouseRef.current.y;
+      const lp = lastPushRef.current;
+      const dist = Math.sqrt((mx - lp.x) ** 2 + (my - lp.y) ** 2);
+
+      // Only push new points if cursor actually moved
+      if (isOverRef.current && dist > 6) {
+        trailRef.current.push({ x: mx, y: my, alpha: 1 });
+        lastPushRef.current = { x: mx, y: my };
+
+        // Cap trail length
+        if (trailRef.current.length > trailLength) {
+          trailRef.current.shift();
+        }
+      }
+
+      // Fade all trail points
+      for (let i = trailRef.current.length - 1; i >= 0; i--) {
+        trailRef.current[i].alpha -= trailFade;
+        if (trailRef.current[i].alpha <= 0) {
+          trailRef.current.splice(i, 1);
+        }
+      }
+
+      const gAlpha = globalAlphaRef.current;
+      if (gAlpha < 0.001 && trailRef.current.length === 0) {
+        rafRef.current = requestAnimationFrame(loop);
+        return;
+      }
+
+      // ── Draw jet image sized to fill screen ──
+      // Compute image draw dimensions (contain, centered lower)
+      const imgAspect = image.width / image.height;
+      const screenAspect = W / H;
+      let drawW: number, drawH: number, drawX: number, drawY: number;
+
+      if (imgAspect > screenAspect) {
+        // Image is wider than screen — fit width
+        drawW = W * 0.85;
+        drawH = drawW / imgAspect;
+      } else {
+        drawH = H * 0.7;
+        drawW = drawH * imgAspect;
+      }
+      drawX = (W - drawW) / 2;
+      drawY = (H - drawH) / 2 + H * 0.05; // slightly below center
+
+      // ── Step 1: Draw the jet to an offscreen buffer (or directly with mask) ──
+      // We use a compositing trick:
+      // 1. Draw the spotlight mask shapes
+      // 2. Composite the jet image INTO the mask using 'source-in'
+
+      ctx.save();
+
+      // Draw all spotlight circles as the mask
+      ctx.globalCompositeOperation = 'source-over';
+
+      // Current cursor spotlight (strongest)
+      if (gAlpha > 0.01 && isOverRef.current) {
+        const outerR = spotRadius * glowRadius;
+        const grad = ctx.createRadialGradient(mx, my, 0, mx, my, outerR);
+        grad.addColorStop(0, `rgba(255,255,255, ${1.0 * gAlpha})`);
+        grad.addColorStop(0.25, `rgba(255,255,255, ${0.85 * gAlpha})`);
+        grad.addColorStop(0.5, `rgba(255,255,255, ${0.4 * gAlpha})`);
+        grad.addColorStop(0.75, `rgba(255,255,255, ${0.1 * gAlpha})`);
+        grad.addColorStop(1, 'rgba(255,255,255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(mx, my, outerR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Trail spotlights (dimmer, smaller)
+      for (const pt of trailRef.current) {
+        const a = pt.alpha * gAlpha;
+        if (a < 0.005) continue;
+        const r = spotRadius * 0.8 * pt.alpha;
+        const outerR = r * glowRadius;
+        const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, outerR);
+        grad.addColorStop(0, `rgba(255,255,255, ${0.6 * a})`);
+        grad.addColorStop(0.4, `rgba(255,255,255, ${0.25 * a})`);
+        grad.addColorStop(0.7, `rgba(255,255,255, ${0.06 * a})`);
+        grad.addColorStop(1, 'rgba(255,255,255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, outerR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Composite: only keep the jet image WHERE the mask is
+      ctx.globalCompositeOperation = 'source-in';
+      ctx.drawImage(image, drawX, drawY, drawW, drawH);
+
+      // ── Step 2: Add a subtle cyan tint overlay ──
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(74, 158, 201, 0.08)';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.restore();
+
+      rafRef.current = requestAnimationFrame(loop);
+    };
+
+    rafRef.current = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(rafRef.current);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerenter', onEnter);
+      document.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('resize', resize);
+    };
+  }, [imageSrc, spotRadius, glowRadius, fadeSpeed, trailLength, trailFade]);
+
+  return (
+    <div className="jet-reveal" style={{ zIndex }}>
+      <canvas ref={canvasRef} className="jet-reveal__canvas" />
+    </div>
+  );
+};
+
+export default JetReveal;

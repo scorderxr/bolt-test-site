@@ -1,0 +1,68 @@
+import React from 'react';
+import { mapBlips } from '../data/chartData';
+import './RadarWidget.css';
+
+interface RadarWidgetProps {
+  size?: number;
+  showBlips?: boolean;
+}
+
+const RadarWidget: React.FC<RadarWidgetProps> = ({ size = 200, showBlips = true }) => {
+  return (
+    <div className="radar-widget" style={{ width: size, height: size }}>
+      {/* Background grid */}
+      <div className="radar-widget__grid"></div>
+      
+      {/* Concentric circles */}
+      <div className="radar-widget__rings">
+        <div className="radar-widget__ring radar-widget__ring--1"></div>
+        <div className="radar-widget__ring radar-widget__ring--2"></div>
+        <div className="radar-widget__ring radar-widget__ring--3"></div>
+        <div className="radar-widget__ring radar-widget__ring--4"></div>
+      </div>
+      
+      {/* Cross lines */}
+      <div className="radar-widget__crosshairs">
+        <div className="radar-widget__crosshair radar-widget__crosshair--h"></div>
+        <div className="radar-widget__crosshair radar-widget__crosshair--v"></div>
+        <div className="radar-widget__crosshair radar-widget__crosshair--d1"></div>
+        <div className="radar-widget__crosshair radar-widget__crosshair--d2"></div>
+      </div>
+      
+      {/* Sweep animation */}
+      <div className="radar-widget__sweep"></div>
+      
+      {/* Center point */}
+      <div className="radar-widget__center"></div>
+      
+      {/* Blips */}
+      {showBlips && (
+        <div className="radar-widget__blips">
+          {mapBlips.map((blip) => (
+            <div
+              key={blip.id}
+              className={`radar-widget__blip radar-widget__blip--${blip.type}`}
+              style={{
+                left: `${blip.x}%`,
+                top: `${blip.y}%`
+              }}
+              title={blip.label}
+            >
+              <span className="radar-widget__blip-ping"></span>
+            </div>
+          ))}
+        </div>
+      )}
+      
+      {/* Cardinal directions */}
+      <div className="radar-widget__directions">
+        <span className="radar-widget__direction radar-widget__direction--n">N</span>
+        <span className="radar-widget__direction radar-widget__direction--e">E</span>
+        <span className="radar-widget__direction radar-widget__direction--s">S</span>
+        <span className="radar-widget__direction radar-widget__direction--w">W</span>
+      </div>
+    </div>
+  );
+};
+
+export default RadarWidget;

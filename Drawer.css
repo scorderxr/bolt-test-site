@@ -1,0 +1,397 @@
+import React, { createContext, useContext, useRef, useEffect, useCallback, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import './BackgroundFX.css';
+
+// ─── Context ─────────────────────────────────────────
+interface FXContextType {
+  navigateWithSwirl: (to: string) => void;
+  isSwirling: boolean;
+}
+
+const FXContext = createContext<FXContextType>({
+  navigateWithSwirl: () => {},
+  isSwirling: false,
+});
+
+export const useFX = () => useContext(FXContext);
+
+// Tab order for direction
+const TAB_ORDER = [
+  '/dashboard', '/ops', '/team', '/planner', '/flight-plan',
+  '/aircraft', '/missions', '/gallery', '/manual', '/setup'
+];
+
+// ─── Helper: smooth noise ────────────────────────────
+function pseudoNoise(x: number, y: number, seed: number) {
+  const n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+// ─── Provider Component ──────────────────────────────
+export const BackgroundFXProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>(0);
+  const [isSwirling, setIsSwirling] = useState(false);
+
+  // Swirl state
+  const swirlRef = useRef({
+    active: false,
+    startTime: 0,
+    duration: 700,
+    direction: 1, // 1=right, -1=left
+    pendingNav: '',
+    hasNavigated: false,
+    // Ambient intensity lerps toward this target
+    intensity: 0, // 0 = calm, 1 = full swirl
+  });
+
+  // Persistent particles
+  const particlesRef = useRef<Array<{
+    x: number; y: number; vx: number; vy: number;
+    size: number; alpha: number; hue: number; life: number; maxLife: number;
+  }>>([]);
+
+  // Streaks that persist
+  const streaksRef = useRef<Array<{
+    y: number; speed: number; width: number; alpha: number; hue: number;
+    offset: number;
+  }>>([]);
+
+  // Initialize persistent elements
+  const initElements = useCallback((W: number, H: number) => {
+    // Ambient particles
+    const parts = [];
+    for (let i = 0; i < 60; i++) {
+      parts.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.2,
+        size: 1 + Math.random() * 2,
+        alpha: 0.05 + Math.random() * 0.15,
+        hue: Math.random() > 0.3 ? 200 : 30, // cyan or amber
+        life: Math.random() * 500,
+        maxLife: 400 + Math.random() * 600,
+      });
+    }
+    particlesRef.current = parts;
+
+    // Ambient horizontal streaks
+    const strks = [];
+    for (let i = 0; i < 25; i++) {
+      strks.push({
+        y: Math.random() * H,
+        speed: 0.2 + Math.random() * 0.5,
+        width: 80 + Math.random() * 300,
+        alpha: 0.01 + Math.random() * 0.03,
+        hue: Math.random() > 0.4 ? 200 : 30,
+        offset: Math.random() * W,
+      });
+    }
+    streaksRef.current = strks;
+  }, []);
+
+  // ─── Main Animation Loop ────────────────────────────
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    let W = 0, H = 0;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio, 1.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initElements(W, H);
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    const loop = (now: number) => {
+      const swirl = swirlRef.current;
+      ctx.clearRect(0, 0, W, H);
+
+      // ═══ SWIRL INTENSITY ═══
+      let swirlT = 0; // 0→1→0 bell during swirl
+      if (swirl.active) {
+        const elapsed = now - swirl.startTime;
+        const rawP = Math.min(elapsed / swirl.duration, 1);
+
+        // bell curve peaking at ~40%
+        swirlT = Math.exp(-Math.pow((rawP - 0.40) / 0.18, 2));
+
+        // Navigate at peak
+        if (rawP >= 0.35 && !swirl.hasNavigated) {
+          swirl.hasNavigated = true;
+          navigate(swirl.pendingNav);
+        }
+
+        if (rawP >= 1) {
+          swirl.active = false;
+          setIsSwirling(false);
+        }
+      }
+
+      // Lerp intensity for ambient vs swirl
+      const targetI = swirl.active ? swirlT : 0;
+      swirl.intensity += (targetI - swirl.intensity) * 0.15;
+      const I = swirl.intensity;
+      const ambientI = 1 - Math.min(I * 2, 1); // ambient fades when swirl is strong
+      const dir = swirl.direction;
+
+      // ═══ 1. AMBIENT GLOW ORBS ═══
+      const time = now * 0.0003;
+      // Orb 1 - bottom left cyan
+      const ox1 = W * (0.15 + 0.08 * Math.sin(time * 0.7));
+      const oy1 = H * (0.75 + 0.08 * Math.cos(time * 0.5));
+      const g1 = ctx.createRadialGradient(ox1, oy1, 0, ox1, oy1, W * 0.35);
+      g1.addColorStop(0, `rgba(74, 158, 201, ${0.06 * ambientI + 0.03 * I})`);
+      g1.addColorStop(0.5, `rgba(74, 158, 201, ${0.02 * ambientI})`);
+      g1.addColorStop(1, 'rgba(74, 158, 201, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      // Orb 2 - top right warm
+      const ox2 = W * (0.82 + 0.06 * Math.sin(time * 0.6 + 2));
+      const oy2 = H * (0.2 + 0.06 * Math.cos(time * 0.4 + 1));
+      const g2 = ctx.createRadialGradient(ox2, oy2, 0, ox2, oy2, W * 0.3);
+      g2.addColorStop(0, `rgba(200, 130, 50, ${0.03 * ambientI + 0.02 * I})`);
+      g2.addColorStop(0.5, `rgba(200, 130, 50, ${0.01 * ambientI})`);
+      g2.addColorStop(1, 'rgba(200, 130, 50, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Orb 3 - centre subtle
+      const ox3 = W * (0.5 + 0.1 * Math.sin(time * 0.3));
+      const oy3 = H * (0.5 + 0.1 * Math.cos(time * 0.4));
+      const g3 = ctx.createRadialGradient(ox3, oy3, 0, ox3, oy3, W * 0.4);
+      g3.addColorStop(0, `rgba(74, 158, 201, ${0.02 * ambientI})`);
+      g3.addColorStop(1, 'rgba(74, 158, 201, 0)');
+      ctx.fillStyle = g3;
+      ctx.fillRect(0, 0, W, H);
+
+      // ═══ 2. AMBIENT HORIZONTAL STREAKS ═══
+      const streaks = streaksRef.current;
+      for (let i = 0; i < streaks.length; i++) {
+        const s = streaks[i];
+        // Move streaks — speed up during swirl
+        s.offset += s.speed * (1 + I * 40 * dir);
+        if (s.offset > W + s.width) s.offset = -s.width;
+        if (s.offset < -s.width) s.offset = W + s.width;
+
+        const isCyan = s.hue === 200;
+        const r = isCyan ? 74 : 200;
+        const g = isCyan ? 158 : 140;
+        const b = isCyan ? 201 : 50;
+        const a = s.alpha * ambientI + s.alpha * 8 * I;
+
+        const sg = ctx.createLinearGradient(s.offset, 0, s.offset + s.width, 0);
+        sg.addColorStop(0, `rgba(${r},${g},${b}, 0)`);
+        sg.addColorStop(0.3, `rgba(${r},${g},${b}, ${a})`);
+        sg.addColorStop(0.7, `rgba(${r},${g},${b}, ${a})`);
+        sg.addColorStop(1, `rgba(${r},${g},${b}, 0)`);
+
+        ctx.fillStyle = sg;
+        const streakH = 1 + I * 3;
+        ctx.fillRect(s.offset, s.y, s.width, streakH);
+      }
+
+      // ═══ 3. AMBIENT PARTICLES ═══
+      const parts = particlesRef.current;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.life++;
+        if (p.life > p.maxLife) {
+          p.x = Math.random() * W;
+          p.y = Math.random() * H;
+          p.life = 0;
+        }
+        // Move — swirl pushes them horizontally
+        p.x += p.vx + I * 12 * dir;
+        p.y += p.vy + Math.sin(now * 0.001 + i) * 0.1;
+        // Wrap
+        if (p.x > W) p.x = 0;
+        if (p.x < 0) p.x = W;
+        if (p.y > H) p.y = 0;
+        if (p.y < 0) p.y = H;
+
+        const lifeFade = Math.sin((p.life / p.maxLife) * Math.PI);
+        const isCyan = p.hue === 200;
+        const pr = isCyan ? 74 : 220;
+        const pg = isCyan ? 158 : 160;
+        const pb = isCyan ? 201 : 50;
+        const pa = p.alpha * lifeFade * (ambientI + I * 3);
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (1 + I * 2), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${pr},${pg},${pb}, ${Math.min(pa, 0.6)})`;
+        ctx.fill();
+      }
+
+      // ═══════════════════════════════════════
+      //   SWIRL-ONLY EFFECTS (when I > 0.02)
+      // ═══════════════════════════════════════
+      if (I > 0.02) {
+        // 4. MOTION BLUR STREAKS (intense)
+        const streakCount = Math.floor(50 * I);
+        for (let i = 0; i < streakCount; i++) {
+          const y = Math.random() * H;
+          const sw = (120 + Math.random() * 500) * I;
+          const sx = Math.random() * W;
+          const isCy = Math.random() > 0.35;
+          const r = isCy ? (40 + Math.random() * 40) : (180 + Math.random() * 60);
+          const g = isCy ? (130 + Math.random() * 50) : (100 + Math.random() * 60);
+          const b = isCy ? (180 + Math.random() * 40) : (20 + Math.random() * 40);
+          const a = (0.02 + Math.random() * 0.1) * I;
+
+          ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+          ctx.fillRect(sx, y, sw * dir, 1 + Math.random() * 3 * I);
+        }
+
+        // 5. VERTICAL GLITCH COLUMNS
+        const glitchN = Math.floor(18 * I);
+        for (let i = 0; i < glitchN; i++) {
+          const gx = Math.random() * W;
+          const gw = 2 + Math.random() * 8 * I;
+          const gh = H * (0.2 + Math.random() * 0.8);
+          const gy = Math.random() * (H - gh);
+
+          const isAmber = Math.random() > 0.45;
+          const r = isAmber ? (200 + Math.random() * 55) : (50 + Math.random() * 30);
+          const g = isAmber ? (120 + Math.random() * 60) : (140 + Math.random() * 40);
+          const b = isAmber ? (20 + Math.random() * 40) : (180 + Math.random() * 30);
+          const a = (0.04 + Math.random() * 0.12) * I;
+
+          ctx.fillStyle = `rgba(${r},${g},${b},${a})`;
+          ctx.fillRect(gx, gy, gw, gh);
+        }
+
+        // 6. CHROMATIC ABERRATION
+        if (I > 0.1) {
+          const barCount = 6;
+          for (let i = 0; i < barCount; i++) {
+            const bx = (W / barCount) * i + Math.sin(now * 0.002 + i) * 20;
+            const bw = 20 + Math.random() * 40;
+            const off = (8 + Math.random() * 15) * I * dir;
+
+            ctx.fillStyle = `rgba(255, 60, 60, ${0.025 * I})`;
+            ctx.fillRect(bx - off, 0, bw, H);
+            ctx.fillStyle = `rgba(60, 180, 255, ${0.025 * I})`;
+            ctx.fillRect(bx + off, 0, bw, H);
+          }
+        }
+
+        // 7. SCAN LINE SWEEP
+        const sweepProgress = swirl.active
+          ? Math.min((now - swirl.startTime) / swirl.duration, 1)
+          : 0;
+        const scanX = dir > 0
+          ? W * sweepProgress
+          : W * (1 - sweepProgress);
+
+        const scanGrad = ctx.createLinearGradient(scanX - 80, 0, scanX + 80, 0);
+        scanGrad.addColorStop(0, `rgba(74, 158, 201, 0)`);
+        scanGrad.addColorStop(0.5, `rgba(74, 158, 201, ${0.15 * I})`);
+        scanGrad.addColorStop(1, `rgba(74, 158, 201, 0)`);
+        ctx.fillStyle = scanGrad;
+        ctx.fillRect(scanX - 80, 0, 160, H);
+
+        // Edge flare
+        const flGrad = ctx.createLinearGradient(scanX - 2, 0, scanX + 2, 0);
+        flGrad.addColorStop(0, `rgba(255,255,255, 0)`);
+        flGrad.addColorStop(0.5, `rgba(255,255,255, ${0.2 * I})`);
+        flGrad.addColorStop(1, `rgba(255,255,255, 0)`);
+        ctx.fillStyle = flGrad;
+        ctx.fillRect(scanX - 2, 0, 4, H);
+
+        // 8. DATA CORRUPTION BLOCKS
+        const blockN = Math.floor(25 * I);
+        for (let i = 0; i < blockN; i++) {
+          const bx = Math.random() * W;
+          const by = Math.random() * H;
+          const bw = 8 + Math.random() * 100 * I;
+          const bh = 1 + Math.random() * 5;
+          const bright = Math.random() > 0.6;
+          ctx.fillStyle = bright
+            ? `rgba(74, 158, 201, ${0.06 * I})`
+            : `rgba(150, 150, 150, ${0.03 * I})`;
+          ctx.fillRect(bx, by, bw, bh);
+        }
+
+        // 9. FILM GRAIN (light — only during intense swirl)
+        if (I > 0.3) {
+          const grainAlpha = Math.floor(12 * I);
+          const step = 6;
+          for (let gy = 0; gy < H; gy += step) {
+            for (let gx = 0; gx < W; gx += step) {
+              if (pseudoNoise(gx, gy, now * 0.1) < 0.12 * I) {
+                const v = Math.floor(pseudoNoise(gx + 1, gy, now) * 80);
+                ctx.fillStyle = `rgba(${v},${v},${v},${grainAlpha / 255})`;
+                ctx.fillRect(gx, gy, step, step);
+              }
+            }
+          }
+        }
+      }
+
+      // ═══ 10. SUBTLE SCAN LINES (always) ═══
+      ctx.fillStyle = `rgba(0, 0, 0, ${0.015 + 0.01 * I})`;
+      for (let y = 0; y < H; y += 4) {
+        ctx.fillRect(0, y, W, 1);
+      }
+
+      // ═══ 11. VIGNETTE (always) ═══
+      const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.75);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(0,0,0,${0.15 + 0.25 * I})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+
+      animRef.current = requestAnimationFrame(loop);
+    };
+
+    animRef.current = requestAnimationFrame(loop);
+
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(animRef.current);
+    };
+  }, [initElements, navigate]);
+
+  // ─── Navigate with swirl ────────────────────────────
+  const navigateWithSwirl = useCallback((to: string) => {
+    const swirl = swirlRef.current;
+    if (swirl.active) return;
+    if (location.pathname === to) return;
+
+    const ci = TAB_ORDER.indexOf(location.pathname);
+    const ti = TAB_ORDER.indexOf(to);
+    const direction = ti > ci ? 1 : -1;
+
+    swirl.active = true;
+    swirl.startTime = performance.now();
+    swirl.direction = direction;
+    swirl.pendingNav = to;
+    swirl.hasNavigated = false;
+    setIsSwirling(true);
+  }, [location.pathname]);
+
+  return (
+    <FXContext.Provider value={{ navigateWithSwirl, isSwirling }}>
+      {/* Background canvas — behind everything */}
+      <canvas ref={canvasRef} className="bg-fx-canvas" />
+      {children}
+    </FXContext.Provider>
+  );
+};

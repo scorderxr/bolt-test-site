@@ -1,0 +1,99 @@
+import React from 'react';
+import './Badge.css';
+
+interface BadgeProps {
+  children: React.ReactNode;
+  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'muted';
+  size?: 'sm' | 'md' | 'lg';
+  pulse?: boolean;
+  outline?: boolean;
+}
+
+const Badge: React.FC<BadgeProps> = ({
+  children,
+  variant = 'default',
+  size = 'md',
+  pulse = false,
+  outline = false
+}) => {
+  return (
+    <span className={`badge badge--${variant} badge--${size} ${outline ? 'badge--outline' : ''} ${pulse ? 'badge--pulse' : ''}`}>
+      {pulse && <span className="badge__pulse-dot"></span>}
+      {children}
+    </span>
+  );
+};
+
+// Severity-specific badge for alerts
+interface SeverityBadgeProps {
+  severity: 'Low' | 'Medium' | 'High' | 'Critical';
+  showIcon?: boolean;
+}
+
+export const SeverityBadge: React.FC<SeverityBadgeProps> = ({ severity, showIcon = true }) => {
+  const variantMap = {
+    Low: 'info',
+    Medium: 'warning',
+    High: 'danger',
+    Critical: 'danger'
+  } as const;
+
+  const iconMap = {
+    Low: '○',
+    Medium: '◐',
+    High: '●',
+    Critical: '◉'
+  };
+
+  return (
+    <Badge 
+      variant={variantMap[severity]} 
+      pulse={severity === 'Critical'}
+      size="sm"
+    >
+      {showIcon && <span className="badge__severity-icon">{iconMap[severity]}</span>}
+      {severity.toUpperCase()}
+    </Badge>
+  );
+};
+
+// Status badge for missions/aircraft
+interface StatusBadgeProps {
+  status: string;
+}
+
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
+  const getVariant = () => {
+    switch (status.toLowerCase()) {
+      case 'ready':
+      case 'completed':
+      case 'on duty':
+        return 'success';
+      case 'in progress':
+      case 'in flight':
+      case 'mission':
+        return 'info';
+      case 'scheduled':
+      case 'standby':
+      case 'reserved':
+        return 'warning';
+      case 'maintenance':
+      case 'delayed':
+        return 'muted';
+      case 'aborted':
+      case 'grounded':
+      case 'off duty':
+        return 'danger';
+      default:
+        return 'default';
+    }
+  };
+
+  return (
+    <Badge variant={getVariant()} size="sm" outline>
+      {status.toUpperCase()}
+    </Badge>
+  );
+};
+
+export default Badge;

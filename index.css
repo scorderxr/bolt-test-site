@@ -1,0 +1,176 @@
+export interface Aircraft {
+  id: string;
+  tailNumber: string;
+  type: string;
+  model: string;
+  status: 'Ready' | 'In Flight' | 'Maintenance' | 'Grounded' | 'Reserved';
+  fuelPercent: number;
+  lastService: string;
+  nextService: string;
+  flightHours: number;
+  location: string;
+  armament: string[];
+  crew: number;
+  maxSpeed: number;
+  range: number;
+  ready: boolean;
+}
+
+export const aircraft: Aircraft[] = [
+  {
+    id: 'AC-001',
+    tailNumber: 'AF-7721',
+    type: 'Fighter',
+    model: 'F-35A Lightning II',
+    status: 'In Flight',
+    fuelPercent: 72,
+    lastService: '2024-01-10',
+    nextService: '2024-01-25',
+    flightHours: 1250,
+    location: 'Airborne - Sector 7',
+    armament: ['AIM-120 AMRAAM x4', 'AIM-9X x2', 'GBU-31 JDAM x2'],
+    crew: 1,
+    maxSpeed: 1200,
+    range: 1500,
+    ready: true
+  },
+  {
+    id: 'AC-002',
+    tailNumber: 'AF-7734',
+    type: 'Fighter',
+    model: 'F-22 Raptor',
+    status: 'Ready',
+    fuelPercent: 100,
+    lastService: '2024-01-12',
+    nextService: '2024-01-27',
+    flightHours: 980,
+    location: 'Hangar Alpha',
+    armament: ['AIM-120 AMRAAM x6', 'AIM-9X x2'],
+    crew: 1,
+    maxSpeed: 1500,
+    range: 1850,
+    ready: true
+  },
+  {
+    id: 'AC-003',
+    tailNumber: 'AF-8891',
+    type: 'Reconnaissance',
+    model: 'U-2S Dragon Lady',
+    status: 'Ready',
+    fuelPercent: 95,
+    lastService: '2024-01-08',
+    nextService: '2024-01-20',
+    flightHours: 2100,
+    location: 'Hangar Bravo',
+    armament: ['Reconnaissance Pod', 'SIGINT Suite'],
+    crew: 1,
+    maxSpeed: 475,
+    range: 6000,
+    ready: true
+  },
+  {
+    id: 'AC-004',
+    tailNumber: 'AF-5512',
+    type: 'Trainer',
+    model: 'T-38C Talon',
+    status: 'Ready',
+    fuelPercent: 88,
+    lastService: '2024-01-14',
+    nextService: '2024-01-28',
+    flightHours: 3450,
+    location: 'Flight Line',
+    armament: ['Training Pod'],
+    crew: 2,
+    maxSpeed: 812,
+    range: 1140,
+    ready: true
+  },
+  {
+    id: 'AC-005',
+    tailNumber: 'AF-9923',
+    type: 'Attack',
+    model: 'A-10C Thunderbolt II',
+    status: 'Maintenance',
+    fuelPercent: 45,
+    lastService: '2024-01-05',
+    nextService: '2024-01-18',
+    flightHours: 4200,
+    location: 'Maintenance Bay',
+    armament: ['GAU-8/A 30mm', 'AGM-65 Maverick x6', 'Mk-82 x6'],
+    crew: 1,
+    maxSpeed: 420,
+    range: 800,
+    ready: false
+  },
+  {
+    id: 'AC-006',
+    tailNumber: 'AF-3345',
+    type: 'Transport',
+    model: 'C-130J Super Hercules',
+    status: 'Ready',
+    fuelPercent: 78,
+    lastService: '2024-01-11',
+    nextService: '2024-02-01',
+    flightHours: 5600,
+    location: 'Cargo Apron',
+    armament: ['Defensive Systems'],
+    crew: 5,
+    maxSpeed: 362,
+    range: 2360,
+    ready: true
+  },
+  {
+    id: 'AC-007',
+    tailNumber: 'AF-6678',
+    type: 'Fighter',
+    model: 'F-15E Strike Eagle',
+    status: 'Reserved',
+    fuelPercent: 100,
+    lastService: '2024-01-13',
+    nextService: '2024-01-30',
+    flightHours: 2800,
+    location: 'Alert Pad',
+    armament: ['AIM-120 AMRAAM x4', 'AIM-9X x4', 'GBU-12 x4'],
+    crew: 2,
+    maxSpeed: 1650,
+    range: 2400,
+    ready: true
+  },
+  {
+    id: 'AC-008',
+    tailNumber: 'AF-1123',
+    type: 'AWACS',
+    model: 'E-3 Sentry',
+    status: 'In Flight',
+    fuelPercent: 58,
+    lastService: '2024-01-09',
+    nextService: '2024-02-05',
+    flightHours: 8900,
+    location: 'Airborne - Station Echo',
+    armament: ['Radar Suite', 'Electronic Countermeasures'],
+    crew: 20,
+    maxSpeed: 530,
+    range: 4000,
+    ready: true
+  }
+];
+
+export const getAircraftById = (id: string): Aircraft | undefined => {
+  return aircraft.find(a => a.id === id);
+};
+
+export const getAircraftByStatus = (status: Aircraft['status']): Aircraft[] => {
+  return aircraft.filter(a => a.status === status);
+};
+
+export const getReadyAircraft = (): Aircraft[] => {
+  return aircraft.filter(a => a.ready && a.status === 'Ready');
+};
+
+export const aircraftStats = {
+  total: aircraft.length,
+  ready: aircraft.filter(a => a.status === 'Ready').length,
+  inFlight: aircraft.filter(a => a.status === 'In Flight').length,
+  maintenance: aircraft.filter(a => a.status === 'Maintenance').length,
+  avgFuel: Math.round(aircraft.reduce((sum, a) => sum + a.fuelPercent, 0) / aircraft.length)
+};

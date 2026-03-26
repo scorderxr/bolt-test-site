@@ -1,0 +1,159 @@
+export interface Pilot {
+  id: string;
+  callsign: string;
+  name: string;
+  rank: string;
+  role: 'Commander' | 'Navigator' | 'Engineer' | 'Weapons Specialist' | 'Pilot';
+  status: 'On Duty' | 'Standby' | 'Off Duty' | 'Mission';
+  flightHours: number;
+  missionsCompleted: number;
+  avatar: string;
+  squadron: string;
+  specializations: string[];
+  lastMission: string;
+  rating: number;
+  joinDate: string;
+}
+
+export const pilots: Pilot[] = [
+  {
+    id: 'PLT-001',
+    callsign: 'PHANTOM',
+    name: 'Col. Marcus Chen',
+    rank: 'Colonel',
+    role: 'Commander',
+    status: 'On Duty',
+    flightHours: 4250,
+    missionsCompleted: 312,
+    avatar: '👨‍✈️',
+    squadron: 'Alpha Wing',
+    specializations: ['Combat Leadership', 'Night Ops', 'Strategic Planning'],
+    lastMission: 'Operation Thunderstrike',
+    rating: 98,
+    joinDate: '2015-03-15'
+  },
+  {
+    id: 'PLT-002',
+    callsign: 'VIPER',
+    name: 'Lt. Col. Sarah Mitchell',
+    rank: 'Lieutenant Colonel',
+    role: 'Pilot',
+    status: 'Mission',
+    flightHours: 3180,
+    missionsCompleted: 245,
+    avatar: '👩‍✈️',
+    squadron: 'Alpha Wing',
+    specializations: ['Dogfighting', 'Reconnaissance', 'Electronic Warfare'],
+    lastMission: 'Operation Silent Storm',
+    rating: 96,
+    joinDate: '2016-07-22'
+  },
+  {
+    id: 'PLT-003',
+    callsign: 'MAVERICK',
+    name: 'Maj. James Rodriguez',
+    rank: 'Major',
+    role: 'Navigator',
+    status: 'On Duty',
+    flightHours: 2890,
+    missionsCompleted: 198,
+    avatar: '👨‍✈️',
+    squadron: 'Bravo Wing',
+    specializations: ['Precision Navigation', 'Low Altitude Ops', 'SAR'],
+    lastMission: 'Operation Desert Watch',
+    rating: 94,
+    joinDate: '2017-01-10'
+  },
+  {
+    id: 'PLT-004',
+    callsign: 'GHOST',
+    name: 'Capt. Elena Volkov',
+    rank: 'Captain',
+    role: 'Weapons Specialist',
+    status: 'Standby',
+    flightHours: 2150,
+    missionsCompleted: 156,
+    avatar: '👩‍✈️',
+    squadron: 'Bravo Wing',
+    specializations: ['Precision Strike', 'A2G Weapons', 'Target Acquisition'],
+    lastMission: 'Operation Iron Fist',
+    rating: 92,
+    joinDate: '2018-05-03'
+  },
+  {
+    id: 'PLT-005',
+    callsign: 'RAPTOR',
+    name: 'Capt. David Kim',
+    rank: 'Captain',
+    role: 'Pilot',
+    status: 'On Duty',
+    flightHours: 1980,
+    missionsCompleted: 142,
+    avatar: '👨‍✈️',
+    squadron: 'Charlie Wing',
+    specializations: ['Air Superiority', 'BVR Combat', 'Formation Lead'],
+    lastMission: 'Operation Skyfall',
+    rating: 91,
+    joinDate: '2018-09-17'
+  },
+  {
+    id: 'PLT-006',
+    callsign: 'SHADOW',
+    name: 'Lt. Amanda Foster',
+    rank: 'Lieutenant',
+    role: 'Engineer',
+    status: 'On Duty',
+    flightHours: 1450,
+    missionsCompleted: 98,
+    avatar: '👩‍✈️',
+    squadron: 'Charlie Wing',
+    specializations: ['Systems Management', 'ECM Operations', 'Diagnostics'],
+    lastMission: 'Operation Nightwatch',
+    rating: 88,
+    joinDate: '2019-11-08'
+  },
+  {
+    id: 'PLT-007',
+    callsign: 'THUNDER',
+    name: 'Maj. Robert Hayes',
+    rank: 'Major',
+    role: 'Pilot',
+    status: 'Off Duty',
+    flightHours: 3450,
+    missionsCompleted: 267,
+    avatar: '👨‍✈️',
+    squadron: 'Delta Wing',
+    specializations: ['Heavy Lift', 'Tanker Ops', 'Long Range'],
+    lastMission: 'Operation Overwatch',
+    rating: 95,
+    joinDate: '2016-02-28'
+  },
+  {
+    id: 'PLT-008',
+    callsign: 'NOVA',
+    name: 'Lt. Jessica Park',
+    rank: 'Lieutenant',
+    role: 'Navigator',
+    status: 'Mission',
+    flightHours: 1280,
+    missionsCompleted: 87,
+    avatar: '👩‍✈️',
+    squadron: 'Delta Wing',
+    specializations: ['SEAD', 'Wild Weasel', 'Threat Analysis'],
+    lastMission: 'Operation Firebird',
+    rating: 86,
+    joinDate: '2020-04-12'
+  }
+];
+
+export const getPilotById = (id: string): Pilot | undefined => {
+  return pilots.find(p => p.id === id);
+};
+
+export const getPilotsByStatus = (status: Pilot['status']): Pilot[] => {
+  return pilots.filter(p => p.status === status);
+};
+
+export const getPilotsByRole = (role: Pilot['role']): Pilot[] => {
+  return pilots.filter(p => p.role === role);
+};

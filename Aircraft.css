@@ -1,0 +1,233 @@
+// Dashboard chart data and statistics
+
+export const missionCountData = [
+  { day: 'Mon', missions: 12 },
+  { day: 'Tue', missions: 19 },
+  { day: 'Wed', missions: 15 },
+  { day: 'Thu', missions: 22 },
+  { day: 'Fri', missions: 18 },
+  { day: 'Sat', missions: 8 },
+  { day: 'Sun', missions: 6 },
+];
+
+export const alertTypesData = [
+  { type: 'Security', count: 8, color: '#FF4D4D' },
+  { type: 'Weather', count: 12, color: '#FFB020' },
+  { type: 'System', count: 6, color: '#2EE6A6' },
+  { type: 'Maintenance', count: 15, color: '#00A8E8' },
+  { type: 'Tactical', count: 4, color: '#FF8C00' },
+];
+
+export const readinessData = [
+  { name: 'Ready', value: 65, color: '#2EE6A6' },
+  { name: 'In Flight', value: 15, color: '#00A8E8' },
+  { name: 'Maintenance', value: 12, color: '#FFB020' },
+  { name: 'Reserved', value: 8, color: '#D4AF37' },
+];
+
+export const weeklyFlightHours = [
+  { week: 'W1', hours: 245 },
+  { week: 'W2', hours: 312 },
+  { week: 'W3', hours: 289 },
+  { week: 'W4', hours: 356 },
+];
+
+export const fuelConsumptionData = [
+  { time: '00:00', consumption: 2400 },
+  { time: '04:00', consumption: 1800 },
+  { time: '08:00', consumption: 4200 },
+  { time: '12:00', consumption: 5100 },
+  { time: '16:00', consumption: 4800 },
+  { time: '20:00', consumption: 3200 },
+];
+
+export const dashboardKPIs = {
+  missionsToday: 4,
+  aircraftActive: 6,
+  alertsCount: 3,
+  fuelAvg: 78,
+  pilotsOnDuty: 5,
+  maintenanceQueue: 2,
+  successRate: 94.5,
+  flightHoursToday: 24
+};
+
+// Ops Cards data for carousel
+export const opsCardsData = {
+  weather: {
+    title: 'Weather Status',
+    icon: 'cloud',
+    data: [
+      { label: 'Current', value: 'Clear' },
+      { label: 'Visibility', value: '10+ miles' },
+      { label: 'Wind', value: '12 kts NW' },
+      { label: 'Ceiling', value: 'Unlimited' },
+      { label: 'Pressure', value: '29.92 inHg' }
+    ],
+    status: 'green'
+  },
+  airspace: {
+    title: 'Airspace Status',
+    icon: 'radar',
+    data: [
+      { label: 'Sector Alpha', value: 'Clear' },
+      { label: 'Sector Bravo', value: 'Active' },
+      { label: 'Sector Charlie', value: 'Restricted' },
+      { label: 'Traffic Level', value: 'Moderate' },
+      { label: 'NOTAMs', value: '2 Active' }
+    ],
+    status: 'yellow'
+  },
+  maintenance: {
+    title: 'Maintenance Queue',
+    icon: 'wrench',
+    data: [
+      { label: 'Pending', value: '3 Aircraft' },
+      { label: 'In Progress', value: '1 Aircraft' },
+      { label: 'Completed Today', value: '2 Aircraft' },
+      { label: 'Parts On Order', value: '5 Items' },
+      { label: 'Est. Completion', value: '18:00' }
+    ],
+    status: 'orange'
+  },
+  roster: {
+    title: 'Pilot Roster',
+    icon: 'users',
+    data: [
+      { label: 'On Duty', value: '5 Pilots' },
+      { label: 'On Mission', value: '2 Pilots' },
+      { label: 'Standby', value: '2 Pilots' },
+      { label: 'Off Duty', value: '1 Pilot' },
+      { label: 'Next Shift', value: '14:00' }
+    ],
+    status: 'green'
+  }
+};
+
+// Map blips for mini map
+export const mapBlips = [
+  { id: 1, x: 25, y: 30, type: 'friendly', label: 'Alpha-1' },
+  { id: 2, x: 60, y: 45, type: 'friendly', label: 'Alpha-2' },
+  { id: 3, x: 75, y: 20, type: 'unknown', label: 'UNK-1' },
+  { id: 4, x: 40, y: 70, type: 'base', label: 'HQ' },
+  { id: 5, x: 85, y: 65, type: 'friendly', label: 'Bravo-1' },
+  { id: 6, x: 15, y: 80, type: 'patrol', label: 'AWACS' },
+];
+
+// Gallery images data
+export const galleryImages = [
+  { id: 1, title: 'F-35 Formation', category: 'Aircraft', thumbnail: '✈️' },
+  { id: 2, title: 'Night Operations', category: 'Operations', thumbnail: '🌙' },
+  { id: 3, title: 'Radar Station', category: 'Infrastructure', thumbnail: '📡' },
+  { id: 4, title: 'Pilot Briefing', category: 'Personnel', thumbnail: '👨‍✈️' },
+  { id: 5, title: 'Hangar Interior', category: 'Infrastructure', thumbnail: '🏭' },
+  { id: 6, title: 'F-22 Raptor', category: 'Aircraft', thumbnail: '✈️' },
+  { id: 7, title: 'Control Tower', category: 'Infrastructure', thumbnail: '🗼' },
+  { id: 8, title: 'Maintenance Crew', category: 'Personnel', thumbnail: '🔧' },
+  { id: 9, title: 'Aerial Refueling', category: 'Operations', thumbnail: '⛽' },
+  { id: 10, title: 'Squadron Photo', category: 'Personnel', thumbnail: '👥' },
+  { id: 11, title: 'Sunset Patrol', category: 'Operations', thumbnail: '🌅' },
+  { id: 12, title: 'C-130 Cargo', category: 'Aircraft', thumbnail: '📦' },
+];
+
+// Manual/Briefing document data for book reading page
+export const manualContent = {
+  title: 'Aviation Operations Manual',
+  version: 'v2.4.1',
+  lastUpdated: '2024-01-15',
+  chapters: [
+    {
+      id: 'ch1',
+      title: 'Introduction',
+      content: `Welcome to the Aviation Operations Command Center. This manual provides comprehensive guidance for all flight operations, mission planning, and tactical coordination procedures.
+
+All personnel are required to familiarize themselves with the contents of this manual before engaging in any operational activities. This document is classified and should be handled according to standard security protocols.
+
+The command center operates 24/7 with rotating shifts to ensure continuous coverage of all airspace sectors. Each shift is led by a designated Duty Officer who has final authority over all operational decisions during their watch.`
+    },
+    {
+      id: 'ch2',
+      title: 'Mission Planning',
+      content: `Mission planning is a critical component of operational success. All missions must follow the standard five-phase planning process:
+
+Phase 1: Intelligence Gathering - Collect and analyze all relevant intelligence data including weather, enemy positions, and airspace restrictions.
+
+Phase 2: Objective Definition - Clearly define mission objectives, success criteria, and abort conditions.
+
+Phase 3: Resource Allocation - Assign appropriate aircraft, pilots, and support assets based on mission requirements.
+
+Phase 4: Route Planning - Develop primary and alternate flight routes considering threats, fuel requirements, and timing.
+
+Phase 5: Briefing - Conduct comprehensive mission briefings with all participants including contingency procedures.`
+    },
+    {
+      id: 'ch3',
+      title: 'Flight Operations',
+      content: `Standard flight operations procedures ensure safe and effective mission execution. All pilots must complete pre-flight checks using the standardized checklist.
+
+Takeoff procedures vary by aircraft type and mission profile. Reference specific aircraft operating manuals for detailed procedures.
+
+In-flight coordination is maintained through designated frequencies. Primary tactical frequency is reserved for mission-critical communications only.
+
+Landing procedures must account for fuel state, weather conditions, and runway availability. Emergency landing procedures are detailed in Chapter 7.`
+    },
+    {
+      id: 'ch4',
+      title: 'Communication Protocols',
+      content: `Effective communication is essential for operational success. All transmissions must follow standard brevity codes and procedures.
+
+Radio silence may be imposed during certain mission phases. When in effect, only emergency communications are permitted.
+
+Callsign protocols: All aircraft use assigned tactical callsigns during operations. Personal identifiers should never be used on open frequencies.
+
+Report formats: Use standardized SALUTE format for enemy contact reports and SITREP format for situation updates.`
+    },
+    {
+      id: 'ch5',
+      title: 'Emergency Procedures',
+      content: `Emergency procedures must be memorized and practiced regularly. The following categories of emergencies are covered:
+
+Engine Failure: Immediate actions depend on altitude, phase of flight, and remaining engine power. Multi-engine aircraft should maintain directional control and assess options.
+
+Loss of Communication: Follow NORDO procedures. Squawk 7600 and proceed to designated recovery airfield.
+
+Combat Damage: Assess aircraft controllability and system status. Declare emergency if unable to maintain safe flight.
+
+Ejection: When aircraft recovery is impossible, eject at minimum safe altitude using correct body position and technique.`
+    },
+    {
+      id: 'ch6',
+      title: 'Maintenance Requirements',
+      content: `Aircraft maintenance ensures operational readiness and flight safety. Maintenance categories include:
+
+Preflight: Conducted by pilots before each flight using aircraft-specific checklists.
+
+Turnaround: Quick inspections between sorties to verify aircraft readiness.
+
+Periodic: Scheduled maintenance based on flight hours or calendar intervals.
+
+Phase: Comprehensive inspections at major hour milestones.
+
+Report all discrepancies through the Maintenance Control Center. Grounding items must be corrected before next flight.`
+    }
+  ]
+};
+
+// Route checkpoints for flight plan wizard
+export const routeCheckpoints = [
+  { id: 'CP-01', name: 'Alpha Point', coordinates: 'N34°15.2 W118°42.8', altitude: 15000 },
+  { id: 'CP-02', name: 'Bravo Junction', coordinates: 'N34°28.5 W118°35.1', altitude: 20000 },
+  { id: 'CP-03', name: 'Charlie Waypoint', coordinates: 'N34°42.1 W118°28.4', altitude: 25000 },
+  { id: 'CP-04', name: 'Delta Marker', coordinates: 'N34°55.8 W118°21.7', altitude: 25000 },
+  { id: 'CP-05', name: 'Echo Station', coordinates: 'N35°08.3 W118°15.2', altitude: 20000 },
+  { id: 'CP-06', name: 'Foxtrot Return', coordinates: 'N35°21.6 W118°08.8', altitude: 15000 },
+];
+
+// Payload options for flight plan
+export const payloadOptions = [
+  { id: 'PL-01', name: 'Air-to-Air Package', items: ['AIM-120 AMRAAM x4', 'AIM-9X x2'], weight: 1200 },
+  { id: 'PL-02', name: 'Precision Strike', items: ['GBU-31 JDAM x2', 'GBU-12 x4'], weight: 2400 },
+  { id: 'PL-03', name: 'Reconnaissance Pod', items: ['AN/AAQ-33 Sniper', 'SIGINT Suite'], weight: 800 },
+  { id: 'PL-04', name: 'External Fuel Tanks', items: ['370 gal Tank x2'], weight: 600 },
+  { id: 'PL-05', name: 'Mixed Loadout', items: ['AIM-120 x2', 'GBU-31 x2', 'AIM-9X x2'], weight: 1800 },
+];

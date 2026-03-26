@@ -1,0 +1,57 @@
+import { type ReactNode } from 'react';
+import './HUDPanel.css';
+
+interface HUDPanelProps {
+  title?: string;
+  children: ReactNode;
+  className?: string;
+  variant?: 'default' | 'alert' | 'highlight' | 'glass';
+  headerAction?: ReactNode;
+  noPadding?: boolean;
+}
+
+const HUDPanel: React.FC<HUDPanelProps> = ({
+  title,
+  children,
+  className = '',
+  variant = 'default',
+  headerAction,
+  noPadding = false
+}) => {
+  return (
+    <div className={`hud-panel hud-panel--${variant} ${className}`}>
+      {/* Corner decorations */}
+      <div className="hud-panel__corner hud-panel__corner--tl"></div>
+      <div className="hud-panel__corner hud-panel__corner--tr"></div>
+      <div className="hud-panel__corner hud-panel__corner--bl"></div>
+      <div className="hud-panel__corner hud-panel__corner--br"></div>
+      
+      {/* Grid pattern overlay */}
+      <div className="hud-panel__grid"></div>
+      
+      {/* Scan line effect */}
+      {/* <div className="hud-panel__scanline"></div> */}
+      
+      {title && (
+        <div className="hud-panel__header">
+          <div className="hud-panel__title">
+            <span className="hud-panel__title-decorator">◆</span>
+            {title}
+            <span className="hud-panel__title-line"></span>
+          </div>
+          {headerAction && (
+            <div className="hud-panel__header-action">
+              {headerAction}
+            </div>
+          )}
+        </div>
+      )}
+      
+      <div className={`hud-panel__content ${noPadding ? 'hud-panel__content--no-padding' : ''}`}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+export default HUDPanel;
